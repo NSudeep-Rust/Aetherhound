@@ -1,13 +1,13 @@
 {
   "data_path": "data/baseline_patches_augmented.npy",
-  "groups_path": "data/baseline_patches_augmented_groups.npy",
-  "n_patches": 37200,
-  "n_recordings": 200,
+  "groups_path": "data\\baseline_patches_augmented_groups.npy",
+  "n_patches": 7440,
+  "n_recordings": 40,
   "validation_fraction": 0.2,
   "seed": 2026,
   "split_seed": 7,
   "feature_transform": "log1p_ref_v1",
-  "reference_scale": 0.002074490583213611,
-  "train_count": 29760,
-  "validation_count": 7440
+  "reference_scale": 0.0023562030933627744,
+  "train_count": 5952,
+  "validation_count": 1488
 }

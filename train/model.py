@@ -22,7 +22,6 @@ class AudioAutoencoder(nn.Module):
             nn.ConvTranspose2d(32, 16, kernel_size=3, stride=2, padding=1, output_padding=(1, 0)),
             nn.ReLU(),
             nn.ConvTranspose2d(16, 1, kernel_size=3, stride=2, padding=1, output_padding=(1, 0)),
-            nn.Sigmoid(),
         )
 
     def forward(self, x):

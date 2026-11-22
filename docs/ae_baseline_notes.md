@@ -31,3 +31,12 @@ Val loss 0.000376, trip 0.000994, attack median 0.00013, max 0.00071.
 Trip/median 7.5x, trip/max 1.4x (control 1.7x). 61 tests pass.
 Reason: features exceed 1.0 for ~half the training patches, but Sigmoid
 caps outputs at 1.0, so loud clean audio was penalised.
+
+## Finding: Sigmoid output cap limited the autoencoder
+Problem: the autoencoder alone caught 0/468 attack patches. Reconstruction error
+followed loudness, not attacks.
+Cause: features exceed 1.0 for about half the training patches (tools/feature_range_check.py),
+but the decoder's Sigmoid cannot output above 1.0.
+Change: removed the Sigmoid (train/model.py).
+Result: trip 0.00316 -> 0.00099; validation loss ~0.0004; 61 tests pass.
+Still open: the autoencoder alone still catches 0/468. Next: narrower bottleneck (experiment C).
