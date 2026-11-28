@@ -64,12 +64,17 @@ AetherHound/
 ├── config.toml        # All hyperparameters (now actually parsed)
 ├── config_loader.py   # Typed config loader
 ├── requirements.txt   # Runtime dependencies (see also requirements-train.txt, requirements-dev.txt)
-└── models/            # Trained artifacts (tracked via Git LFS)
-    ├── autoencoder.pt
+└── models/            # Inference artifacts and calibration (tracked directly in Git)
     ├── autoencoder.onnx
+    ├── baseline_rms.txt
+    ├── calibration.json
+    ├── ref_scale.txt
+    ├── rf_baseline.npz
     ├── threshold.txt
     ├── tone_threshold.txt
-    └── rf_baseline.npz
+    ├── training_manifest.json
+    └── profiles/
+        └── room.json
 ```
 
 ## Quick Start
@@ -88,8 +93,8 @@ pip install -r requirements-dev.txt      # add this too if you want to run the t
 #    step is only needed if you want to run steps 4/5 without running pytest first.
 ./tools/bootstrap.sh
 
-# 3. Verify the supplied trained model (models/autoencoder.onnx, tracked via
-#    Git LFS) against the fixtures just generated
+# 3. Verify the supplied trained model (models/autoencoder.onnx, tracked
+#    directly in Git) against the fixtures just generated
 python deploy/run_app.py --self-test
 pytest -q
 
@@ -129,7 +134,7 @@ The room profile is environment-specific. If a normal sound repeatedly raises an
 
 The old result claiming 2 detections out of 468 attack patches is obsolete. It came from a deployment-time normalization mismatch: training used the saved fixed reference scale, while live inference re-normalized every patch by its own peak.
 
-The runtime and calibration now both use `models/ref_scale.txt`. The calibrated fixtures produce no baseline breaches and 936/936 attack-patch detections. A second, independent tonal-prominence guard flags the narrow carrier itself and records its peak frequency. The regression suite covers virtual-source, model-separation, room-profile, keying, Morse encode/decode, and rack-localization checks (`pytest -q` for the current count -- it's grown across several review passes, so treat any specific number here as stale).
+The runtime and calibration now both use `models/ref_scale.txt`. The self-test checks the first 128 saved baseline patches for score or threat-state breaches, confirms that the first 128 saved attack patches reach `THREAT_DETECTED`, and checks that the tonal guard responds to the simulated carrier. This does not establish a 100% attack-patch detection rate: the attack is keyed, so some patches contain no carrier. A second, independent tonal-prominence guard flags the narrow carrier itself and records its peak frequency. The regression suite covers virtual-source, model-separation, room-profile, keying, Morse encode/decode, and rack-localization checks (`pytest -q` for the current count -- it's grown across several review passes, so treat any specific number here as stale).
 
 ## Configuration
 
@@ -170,7 +175,7 @@ The November 2026 project review (`AetherHound Project Review.pdf`) listed sever
 
 - A keyed attack hidden inside realistic noise (e.g. alongside a loud steady fan tone) can be missed, because the detector only ever looks at the single strongest peak per patch -- if the fan tone outranks the keyed tone in a given patch, the keying is invisible to it that patch.
 - A permanently-on, unkeyed carrier is never flagged, since the detector is built to key on/off transitions rather than raise an alert on sustained presence alone.
-- On clean synthetic noise the detector produces roughly 7 false alarms per hour.
+- On clean synthetic noise the detector produces roughly 7–12 false alarms per hour.
 
 The proper fix -- tracking tone presence per frequency bin, counting on/off runs per bin, requiring each run to last at least 2 patches, and optionally learning a per-bin baseline to raise a lower-severity "new steady tone" warning -- has not been implemented in `dsp/keying.py` in this pass.
 
@@ -179,7 +184,7 @@ The proper fix -- tracking tone presence per frequency bin, counting on/off runs
 - `models/autoencoder.onnx` - ONNX export for inference (self-contained, no `.data` sidecar)
 - `models/threshold.txt` - calibrated pre-margin autoencoder threshold
 - `models/tone_threshold.txt` - calibrated narrow-band prominence threshold in dB
-- `models/rf_baseline.npz` - RF per-bin mean/std baseline (committed via Git LFS)
+- `models/rf_baseline.npz` - RF per-bin mean/std baseline (tracked directly in Git)
 - `events.db` - SQLite event log (audio + RF tables)
 - `deploy/verified_receipt.txt` - Deployment verification
 
