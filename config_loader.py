@@ -10,6 +10,8 @@ DEFAULT_PATH = Path(__file__).resolve().parent / "config.toml"
 
 @dataclass
 class AudioCfg:
+    """Audio input format and callback settings."""
+
     device: int = -1
     rate: int = 48000
     blocksize: int = 1024
@@ -18,6 +20,8 @@ class AudioCfg:
 
 @dataclass
 class BandCfg:
+    """Audio passband and mains-notch filter settings."""
+
     lo_hz: float = 20.0
     hi_hz: float = 22000.0
     notch_base_hz: float = 50.0
@@ -27,6 +31,8 @@ class BandCfg:
 
 @dataclass
 class DspCfg:
+    """FFT and patch dimensions used by the audio DSP pipeline."""
+
     nfft: int = 512
     hop: int = 32
     patch: int = 64
@@ -35,6 +41,8 @@ class DspCfg:
 
 @dataclass
 class DetectCfg:
+    """Audio detector thresholds, timing, and calibration settings."""
+
     threshold_file: str = "models/threshold.txt"
     tone_threshold_file: str = "models/tone_threshold.txt"
     tone_min_hz: float = 200.0
@@ -65,11 +73,15 @@ class DetectCfg:
 
 @dataclass
 class LogCfg:
+    """Persistent event-log location."""
+
     db: str = "events.db"
 
 
 @dataclass
 class RFCfg:
+    """RF source, spectrum, baseline, and confirmation settings."""
+
     enabled: bool = False
     backend: str = "auto"
     device_index: int = 0
@@ -101,6 +113,8 @@ class RFCfg:
 
 @dataclass
 class WaterfallCfg:
+    """Dimensions and dB limits for spectrum waterfall displays."""
+
     width: int = 108
     height: int = 26
     floor_db: float = -85.0
@@ -109,6 +123,8 @@ class WaterfallCfg:
 
 @dataclass
 class UICfg:
+    """Terminal refresh and alert-sound settings."""
+
     refresh_hz: int = 30
     buzzer: bool = True
     buzzer_hz: float = 2200.0
@@ -117,6 +133,8 @@ class UICfg:
 
 @dataclass
 class SweepCfg:
+    """Frequency coverage and retune settings for wideband RF sweeps."""
+
     enabled: bool = True
     band_plan: list = field(default_factory=lambda: [[400e6, 470e6]])
     # Must stay <= rf.sample_rate_hz * (1 - 2*edge_guard_fraction) (1.92 MHz at
@@ -131,6 +149,8 @@ class SweepCfg:
 
 @dataclass
 class BearingCfg:
+    """Optional multi-position bearing-estimation settings."""
+
     enabled: bool = False
     positions: list = field(default_factory=lambda: [0, 90, 180, 270])
     hold_s: float = 0.4
@@ -139,6 +159,8 @@ class BearingCfg:
 
 @dataclass
 class Config:
+    """Complete application configuration, grouped by subsystem."""
+
     audio: AudioCfg = field(default_factory=AudioCfg)
     band: BandCfg = field(default_factory=BandCfg)
     dsp: DspCfg = field(default_factory=DspCfg)
@@ -151,6 +173,7 @@ class Config:
     ui: UICfg = field(default_factory=UICfg)
 
     def validate(self) -> None:
+        """Raise ``ValueError`` when settings are internally inconsistent."""
         if self.band.lo_hz >= self.band.hi_hz:
             raise ValueError("band.lo_hz must be < band.hi_hz")
         nyquist = self.audio.rate / 2
@@ -201,6 +224,7 @@ class Config:
 
 
 def _fill(section: str, obj, data: dict) -> None:
+    """Apply one TOML section to its dataclass, rejecting unknown keys."""
     unknown = sorted(set(data) - set(obj.__dataclass_fields__))
     if unknown:
         raise ValueError(f"unknown config key(s) in [{section}]: {', '.join(unknown)}")
@@ -209,6 +233,11 @@ def _fill(section: str, obj, data: dict) -> None:
 
 
 def load_config(path: str | Path | None = None) -> Config:
+    """Load, validate, and return configuration from TOML or defaults.
+
+    When ``path`` is omitted, the repository's ``config.toml`` is used if it
+    exists; otherwise the dataclass defaults provide a complete configuration.
+    """
     path = Path(path) if path else DEFAULT_PATH
     raw: dict = {}
     if path.exists():

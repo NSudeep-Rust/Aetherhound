@@ -12,6 +12,8 @@ from dsp.rf_pipeline import averaged_spectrum, bin_hz
 
 @dataclass
 class SweepFrame:
+    """One stitched sweep, with per-bin power, frequency, and validity."""
+
     db: np.ndarray
     freqs: np.ndarray
     valid: np.ndarray
@@ -20,14 +22,17 @@ class SweepFrame:
 
     @property
     def span_hz(self) -> float:
+        """Frequency difference between the first and last axis bins."""
         return float(self.freqs[-1] - self.freqs[0])
 
 
 def band_label(lo: float, hi: float) -> str:
+    """Format a frequency interval as a compact MHz label."""
     return f"{lo/1e6:.0f}-{hi/1e6:.0f} MHz"
 
 
 def build_axis(band_plan, sample_rate: float, nfft: int) -> tuple[np.ndarray, np.ndarray]:
+    """Build the shared frequency axis and mark bins inside requested bands."""
     width = bin_hz(sample_rate, nfft)
     lo = min(b[0] for b in band_plan)
     hi = max(b[1] for b in band_plan)
@@ -45,7 +50,11 @@ def build_steps(
     step_hz: float | None = None,
     edge_guard_fraction: float = 0.10,
 ) -> list[float]:
-    """Return retune centres with contiguous coverage inside usable windows."""
+    """Return retune centers that cover each band within usable FFT windows.
+
+    ``edge_guard_fraction`` removes unreliable spectrum edges; ``step_hz``
+    controls center spacing and is capped at the usable window width.
+    """
     usable = sample_rate * (1 - 2 * edge_guard_fraction)
     if not 0 < usable <= sample_rate:
         raise ValueError("edge_guard_fraction leaves no usable RF window")
@@ -70,7 +79,14 @@ def build_steps(
 
 
 class SweepEngine:
+    """Retune an RF source and stitch its spectra into wideband frames."""
+
     def __init__(self, src, sweep_cfg, rf_cfg, src_lock: threading.Lock | None = None):
+        """Prepare axes and retune centers from sweep and RF settings.
+
+        ``src_lock`` can coordinate access with another reader of the same
+        source; a private lock is created when none is supplied.
+        """
         self.src = src
         self.cfg = sweep_cfg
         self.rf = rf_cfg
@@ -89,6 +105,7 @@ class SweepEngine:
         self.edge_bins = int(np.ceil(rf_cfg.nfft * sweep_cfg.edge_guard_fraction))
 
     def sweep_once(self) -> SweepFrame:
+        """Capture all configured retunes and return their stitched frame."""
         acc = np.full(self.freqs.size, -200.0)
         seen = np.zeros(self.freqs.size, dtype=bool)
         lo = self.freqs[0]
@@ -129,9 +146,10 @@ class SweepEngine:
 
 
 class SweepWorker(threading.Thread):
-    """Runs sweeps continuously; the UI reads the latest snapshot."""
+    """Run sweeps on a background thread and retain the latest detector result."""
 
     def __init__(self, engine: SweepEngine, detector):
+        """Bind a sweep engine and detector; the worker starts separately."""
         super().__init__(daemon=True)
         self.engine = engine
         self.detector = detector
@@ -144,6 +162,7 @@ class SweepWorker(threading.Thread):
         self.sweeps = 0
 
     def run(self) -> None:
+        """Repeat sweeps until stopped, publishing each successful result."""
         while not self._halt.is_set():
             try:
                 frame = self.engine.sweep_once()
@@ -157,8 +176,10 @@ class SweepWorker(threading.Thread):
                 self.sweeps += 1
 
     def snapshot(self):
+        """Return the latest frame, score, peak, state, and sweep count."""
         with self._lock:
             return self.frame, self.z, self.peak_hz, self.state, self.sweeps
 
     def stop(self) -> None:
+        """Signal the worker loop to exit after its current sweep."""
         self._halt.set()
