@@ -54,7 +54,14 @@ class _EventWriter:
 
 
 class AetherHoundEngine:
+    """Score audio patches with calibrated guards and track alert state."""
+
     def __init__(self, config_toml_path="config.toml", profile: str | Path | None = None):
+        """Load configuration, model, calibration, and the event-log writer.
+
+        ``profile`` selects the shipped virtual calibration, the room profile,
+        or a JSON profile path. Model paths are relative to the working directory.
+        """
         # 1. Load config
         cfg = load_config(config_toml_path)
         self._cfg = cfg
@@ -158,6 +165,7 @@ class AetherHoundEngine:
         return str(data.get("name") or path.stem), data
 
     def _init_database(self):
+        """Create the event table and add its frequency column if missing."""
         with sqlite3.connect(self.db_path) as conn:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("""
@@ -175,12 +183,15 @@ class AetherHoundEngine:
                 conn.execute("ALTER TABLE security_events ADD COLUMN frequency_hz REAL")
 
     def log_event(self, score, state, desc, frequency_hz: float | None = None):
+        """Queue a timestamped event for the background SQLite writer."""
         self._events.submit((time.time(), float(score), state, desc, frequency_hz))
 
     def flush_events(self) -> None:
+        """Wait until the background writer has processed all queued events."""
         self._events.flush()
 
     def close(self) -> None:
+        """Request writer shutdown and wait up to two seconds for it to exit."""
         self._events.close()
 
     def score(self, patch_matrix):
@@ -222,6 +233,12 @@ class AetherHoundEngine:
         )
 
     def process_patch(self, patch_matrix):
+        """Advance detection state using a raw time-by-frequency magnitude patch.
+
+        Return ``(reconstruction_mse, state, is_anomalous)``. Silence returns
+        zero score and a false anomaly flag; active patches update both guards,
+        hysteresis, and queued event records.
+        """
         # Silence gate: a dead mic is not an anomaly
         rms = float(np.sqrt(np.mean(patch_matrix ** 2)))
         if rms < self.silence_rms:
