@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Capture dashboard frames as text for documentation."""
-import os
 import time
 import numpy as np
 from rich.console import Console

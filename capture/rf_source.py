@@ -5,7 +5,6 @@ All backends return 1-D numpy arrays of complex64 IQ samples.
 from __future__ import annotations
 
 import sys
-import time
 
 import numpy as np
 

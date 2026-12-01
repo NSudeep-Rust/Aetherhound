@@ -113,7 +113,6 @@ def extract_spectrogram(file_path, nfft: int = 512, hop: int = 32,
 
 
 if __name__ == "__main__":
-    import os
     print("[*] Testing DSP Pipeline extraction on mock files...")
     
     # Process the normal room baseline file we generated

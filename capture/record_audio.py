@@ -1,6 +1,4 @@
 import os
-import time
-import numpy as np
 import soundfile as sf
 import sounddevice as sd
 

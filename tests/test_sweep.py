@@ -4,7 +4,6 @@ import pytest
 from capture.rf_source import SimulatedBackend
 from capture.sweep import SweepEngine, build_axis, build_steps
 from config_loader import Config
-from dsp.rf_pipeline import bin_hz
 from infer.rf_detector import RFAnomalyDetector
 
 PLAN = [[88e6, 96e6], [400e6, 410e6]]

@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Capture dashboard frames as text/HTML for documentation."""
 import os
-import time
 import numpy as np
 from rich.console import Console
-from ui.dashboard import generate_dashboard_content, make_layout
+from ui.dashboard import generate_dashboard_content
 from infer.detector import AetherHoundEngine
 
 # Create docs directory

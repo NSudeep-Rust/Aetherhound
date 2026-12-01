@@ -287,7 +287,7 @@ def main() -> int:
             audio = LiveAudioSource(fallback_cfg)
             audio.start()
 
-    dsp, frame_dt = cfg.dsp, 1.0 / max(cfg.ui.refresh_hz, 1)
+    frame_dt = 1.0 / max(cfg.ui.refresh_hz, 1)
     patch_builder = StreamingPatchBuilder(cfg.audio, cfg.band, cfg.dsp, cfg.detect)
     audio_state, a_score = "CLEAN", 0.0
     a_anomalous = False

@@ -1,6 +1,10 @@
 # AetherHound
 
+[![Tests](https://github.com/NSudeep-Rust/Aetherhound/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/NSudeep-Rust/Aetherhound/actions/workflows/tests.yml)
+
 Detects simulated RF and acoustic covert channels in an air-gapped-room scenario. The default workflow is entirely software-only: WAV fixtures act as a virtual microphone and optional generated IQ acts as a virtual RF receiver. No Raspberry Pi, SDR, microphone, or other hardware is required.
+
+GitHub Actions runs `pytest -q` and the virtual self-test on Python 3.12 for every push and pull request. CI installs the runtime and test dependencies; optional training and native-library tests skip when their dependencies are absent.
 
 ## Architecture
 
