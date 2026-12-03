@@ -26,7 +26,7 @@ def export_to_onnx(model_path, onnx_save_path):
         dummy_input,
         onnx_save_path,
         export_params=True,
-        opset_version=11,
+        opset_version=18,
         do_constant_folding=True,
         input_names=['input'],
         output_names=['output'],
